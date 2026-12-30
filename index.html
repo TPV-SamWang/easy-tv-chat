@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920">
+<title>Orbit TV</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#08080F;
+  --surface:#111120;
+  --surface2:#1A1A2E;
+  --accent:#7B6FFF;
+  --accent-glow:rgba(123,111,255,.2);
+  --text:#E8E8F4;
+  --text-dim:#7070A0;
+  --border:#252540;
+  --bubble-user:#1A3A5C;
+  --bubble-ai:#151528;
+  --radius:14px;
+}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Segoe UI',system-ui,sans-serif;
+  font-size:36px;
+  height:100vh;
+  overflow:hidden;
+  user-select:none;
+}
+
+/* ── Focus / D-pad ───────────────────────── */
+:focus{outline:none}
+:focus-visible{
+  outline:3px solid var(--accent);
+  outline-offset:3px;
+  border-radius:8px;
+}
+
+/* ── Screens ─────────────────────────────── */
+.screen{display:none;height:100vh;flex-direction:column}
+.screen.active{display:flex}
+
+/* ══════════════════════════════════════════
+   CHAT SCREEN
+══════════════════════════════════════════ */
+
+/* Top bar */
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:18px 48px;
+  border-bottom:1px solid var(--border);
+  background:var(--surface);
+  flex-shrink:0;
+}
+
+.logo{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  font-size:42px;
+  font-weight:800;
+  letter-spacing:4px;
+}
+
+.logo-dot{
+  width:11px;height:11px;
+  background:var(--accent);
+  border-radius:50%;
+  box-shadow:0 0 10px var(--accent);
+  animation:pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:.4;transform:scale(.7)}
+}
+
+.topbar-right{display:flex;gap:12px;align-items:center}
+
+.badge{
+  font-size:26px;
+  color:var(--text-dim);
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:6px 18px;
+  max-width:360px;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+
+.badge.ok{color:#72E09A;border-color:#1E4A30}
+
+.btn{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:10px;
+  padding:14px 32px;
+  font-size:30px;
+  font-family:inherit;
+  cursor:pointer;
+  transition:background .15s,border-color .15s;
+  white-space:nowrap;
+}
+.btn:hover,.btn:focus-visible{
+  background:var(--accent-glow);
+  border-color:var(--accent);
+}
+
+/* Messages */
+.msg-wrap{
+  flex:1;
+  overflow-y:auto;
+  padding:36px 80px;
+  display:flex;
+  flex-direction:column;
+  gap:28px;
+  scroll-behavior:smooth;
+}
+.msg-wrap::-webkit-scrollbar{width:5px}
+.msg-wrap::-webkit-scrollbar-track{background:transparent}
+.msg-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Welcome */
+.welcome{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  pointer-events:none;
+}
+.welcome-title{
+  font-size:72px;
+  font-weight:900;
+  letter-spacing:12px;
+  background:linear-gradient(135deg,#A09CFF,#7B6FFF);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.welcome-sub{font-size:26px;color:var(--text-dim)}
+.welcome-hint{font-size:19px;color:#404060;margin-top:8px}
+
+/* Bubbles */
+.msg{
+  max-width:72%;
+  padding:20px 28px;
+  border-radius:var(--radius);
+  line-height:1.65;
+  font-size:36px;
+  animation:fadeUp .2s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.msg.user{
+  background:var(--bubble-user);
+  align-self:flex-end;
+  border-bottom-right-radius:4px;
+}
+.msg.ai{
+  background:var(--bubble-ai);
+  align-self:flex-start;
+  border:1px solid var(--border);
+  border-bottom-left-radius:4px;
+}
+.msg.err{
+  background:#2A1218;
+  align-self:flex-start;
+  border:1px solid #5A2030;
+  border-bottom-left-radius:4px;
+  color:#FF8080;
+}
+.msg-label{
+  font-size:22px;
+  font-weight:700;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--text-dim);
+  margin-bottom:8px;
+}
+.msg.user .msg-label{color:#8AB4D8}
+.msg.ai  .msg-label{color:#9090C0}
+
+/* Thinking */
+.thinking{
+  display:flex;gap:8px;align-items:center;
+  padding:22px 28px;
+  background:var(--bubble-ai);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  border-bottom-left-radius:4px;
+  align-self:flex-start;
+}
+.thinking span{
+  width:10px;height:10px;
+  background:var(--accent);
+  border-radius:50%;
+  animation:bob 1.2s ease-in-out infinite;
+}
+.thinking span:nth-child(2){animation-delay:.2s}
+.thinking span:nth-child(3){animation-delay:.4s}
+@keyframes bob{
+  0%,60%,100%{transform:translateY(0)}
+  30%{transform:translateY(-10px)}
+}
+
+/* Input */
+.input-row{
+  flex-shrink:0;
+  display:flex;
+  gap:14px;
+  align-items:flex-end;
+  padding:18px 48px;
+  border-top:1px solid var(--border);
+  background:var(--surface);
+}
+
+.input-row textarea{
+  flex:1;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  color:var(--text);
+  font-size:34px;
+  font-family:inherit;
+  padding:16px 22px;
+  resize:none;
+  min-height:62px;
+  max-height:150px;
+  line-height:1.5;
+  transition:border-color .15s;
+}
+.input-row textarea:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 2px var(--accent-glow);
+}
+.input-row textarea::placeholder{color:var(--text-dim)}
+
+.btn-send{
+  background:var(--accent);
+  border:none;
+  border-radius:var(--radius);
+  color:#fff;
+  font-size:32px;
+  font-weight:700;
+  font-family:inherit;
+  padding:16px 40px;
+  cursor:pointer;
+  min-height:62px;
+  transition:background .15s,transform .1s;
+  white-space:nowrap;
+}
+.btn-send:hover,.btn-send:focus-visible{background:#9A90FF}
+.btn-send:active{transform:scale(.97)}
+.btn-send:disabled{opacity:.4;cursor:default;transform:none}
+
+/* Tools row */
+.tools-row{
+  display:flex;
+  gap:10px;
+  padding:0 48px 10px;
+  background:var(--surface);
+}
+.btn-sm{
+  font-size:26px;
+  padding:10px 24px;
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text-dim);
+  border-radius:8px;
+  cursor:pointer;
+  font-family:inherit;
+}
+.btn-sm:hover,.btn-sm:focus-visible{
+  border-color:var(--accent);
+  color:var(--text);
+  background:var(--accent-glow);
+}
+
+/* ══════════════════════════════════════════
+   SETTINGS SCREEN
+══════════════════════════════════════════ */
+#settings-screen{
+  padding:52px 100px;
+  gap:0;
+  overflow-y:auto;
+}
+
+.settings-head{
+  display:flex;
+  align-items:center;
+  gap:24px;
+  margin-bottom:44px;
+}
+.settings-head h1{font-size:52px;font-weight:800}
+
+.form{
+  display:flex;
+  flex-direction:column;
+  gap:28px;
+  max-width:860px;
+}
+
+.field{display:flex;flex-direction:column;gap:9px}
+
+.field label{
+  font-size:26px;
+  font-weight:700;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--text-dim);
+}
+
+.field input{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  color:var(--text);
+  font-size:32px;
+  font-family:inherit;
+  padding:16px 24px;
+  transition:border-color .15s;
+}
+.field input:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 2px var(--accent-glow);
+}
+.field input::placeholder{color:var(--text-dim);font-size:28px}
+
+.hint{font-size:24px;color:#606090}
+
+.save-row{
+  display:flex;
+  gap:20px;
+  align-items:center;
+  margin-top:8px;
+}
+
+.btn-primary{
+  background:var(--accent);
+  border:none;
+  border-radius:var(--radius);
+  color:#fff;
+  font-size:32px;
+  font-weight:700;
+  font-family:inherit;
+  padding:18px 52px;
+  cursor:pointer;
+  transition:background .15s;
+}
+.btn-primary:hover,.btn-primary:focus-visible{background:#9A90FF}
+
+.saved-msg{
+  font-size:28px;
+  color:#72E09A;
+  opacity:0;
+  transition:opacity .3s;
+}
+.saved-msg.show{opacity:1}
+
+/* Divider */
+.divider{
+  border:none;
+  border-top:1px solid var(--border);
+  margin:4px 0;
+}
+
+/* ── Mic button ──────────────────────────── */
+.btn-mic{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  color:var(--text);
+  font-size:26px;
+  min-height:62px;
+  min-width:62px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:all .15s;
+  flex-shrink:0;
+}
+.btn-mic:hover,.btn-mic:focus-visible{
+  background:var(--accent-glow);
+  border-color:var(--accent);
+}
+.btn-mic.recording{
+  background:rgba(255,60,60,.18);
+  border-color:#FF4444;
+  color:#FF6666;
+  animation:micpulse 1s ease-in-out infinite;
+}
+.btn-mic:disabled{opacity:.3;cursor:default}
+@keyframes micpulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(255,60,60,.5)}
+  50%{box-shadow:0 0 0 10px rgba(255,60,60,0)}
+}
+
+/* ── TTS active ──────────────────────────── */
+.btn-sm.tts-on{
+  color:#72E09A;
+  border-color:#1E4A30;
+  background:rgba(114,224,154,.08);
+}
+.btn-sm.tts-speaking{
+  color:#FFD060;
+  border-color:#5A4A00;
+  background:rgba(255,208,96,.08);
+  animation:speakpulse 1.4s ease-in-out infinite;
+}
+@keyframes speakpulse{
+  0%,100%{opacity:1}50%{opacity:.6}
+}
+
+/* ── Responsive scale hint for non-1080p ── */
+@media(max-width:1280px){
+  body{font-size:28px}
+  .msg{font-size:30px}
+  .welcome-title{font-size:52px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════ CHAT SCREEN ══════════ -->
+<div id="chat-screen" class="screen active">
+
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-dot"></div>
+      ORBIT
+    </div>
+    <div class="topbar-right">
+      <div class="badge" id="status-badge">未設定 — 請先開啟設定</div>
+      <button class="btn" id="btn-to-settings" onclick="showSettings()">⚙ 設定</button>
+    </div>
+  </div>
+
+  <div class="msg-wrap" id="msg-wrap">
+  </div>
+
+  <div class="tools-row">
+    <button class="btn-sm" id="btn-clear" onclick="clearChat()">✕ 清除對話</button>
+    <button class="btn-sm" id="btn-tts" onclick="toggleTts()">🔊 朗讀</button>
+    <button class="btn-sm" id="btn-stop-speak" onclick="stopSpeak()" style="display:none">⏹ 停止朗讀</button>
+  </div>
+
+  <div class="input-row">
+    <button class="btn-mic" id="btn-mic" onclick="toggleMic()" title="語音輸入">🎤</button>
+    <textarea id="input" placeholder="輸入訊息… (Enter 送出，Shift+Enter 換行)" rows="1"></textarea>
+    <button class="btn-send" id="btn-send" onclick="sendMessage()">送出 ↵</button>
+  </div>
+
+</div>
+
+
+<!-- ══════════ SETTINGS SCREEN ══════════ -->
+<div id="settings-screen" class="screen">
+
+  <div class="settings-head">
+    <button class="btn" id="btn-back" onclick="showChat()">← 返回</button>
+    <h1>設定</h1>
+  </div>
+
+  <div class="form">
+
+    <div class="field">
+      <label>API Endpoint</label>
+      <input type="url" id="cfg-endpoint"
+             placeholder="https://openrouter.ai/api/v1/chat/completions"
+             oninput="updateOpenRouterButtons()">
+      <div class="hint">支援 OpenAI 相容格式：OpenRouter、OpenAI、本地 Ollama 等</div>
+      <div class="hint" id="ep-stored" style="color:#9090C0;margin-top:4px"></div>
+    </div>
+
+    <div class="field">
+      <label>API Key</label>
+      <input type="password" id="cfg-key" placeholder="sk-…">
+    </div>
+
+    <div class="field">
+      <label>Model</label>
+      <input type="text" id="cfg-model" placeholder="meta-llama/llama-3.3-70b-instruct:free">
+      <div class="hint">OpenRouter 免費模型範例：meta-llama/llama-3.3-70b-instruct:free　　Ollama：llama3</div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="field">
+      <label>系統提示詞（選填）</label>
+      <input type="text" id="cfg-system"
+             placeholder="你是 Orbit 電視助理，回答請簡潔清楚，適合大螢幕閱讀。">
+      <div class="hint">用途：限制 AI 角色（只回答特定領域）／統一回答格式（例如「回答不超過3句」）／多人共用時鎖定行為</div>
+    </div>
+
+    <div class="save-row">
+      <button class="btn-primary" id="btn-save" onclick="saveSettings()">儲存設定</button>
+      <button class="btn" id="btn-automodel" onclick="autoSelectModel()">🔍 自動選免費模型</button>
+      <button class="btn" id="btn-listmodels" onclick="listModels()">📋 列出模型</button>
+      <button class="btn" id="btn-test" onclick="testApi()">測試連線</button>
+      <button class="btn" id="btn-quota" onclick="checkQuota()">💰 查餘額</button>
+      <button class="btn" id="btn-reset" onclick="resetSettings()" style="color:#FF8080;border-color:#5A2030">重置</button>
+      <div class="saved-msg" id="saved-msg">✓ 已儲存</div>
+    </div>
+    <div id="test-out" style="margin-top:16px;font-size:26px;font-family:monospace;color:#A0C0FF;white-space:pre-wrap;word-break:break-all;background:#0A0A1A;border:1px solid #252540;border-radius:8px;padding:14px;display:none"></div>
+
+  </div>
+</div>
+
+
+<script>
+// ── Storage keys ───────────────────────────────────────
+const KEY = {
+  endpoint:   'orbit_endpoint',
+  key:        'orbit_key',
+  model:      'orbit_model',
+  system:     'orbit_system',
+  dailyCount: 'orbit_daily_count',
+  dailyDate:  'orbit_daily_date',
+};
+
+// ── 每日使用計數（本機） ────────────────────────────────
+function todayStr() {
+  return new Date().toISOString().slice(0, 10); // "2026-12-30"
+}
+function getDailyCount() {
+  const d = localStorage.getItem(KEY.dailyDate);
+  if (d !== todayStr()) return 0;
+  return parseInt(localStorage.getItem(KEY.dailyCount) || '0');
+}
+function incDailyCount() {
+  const today = todayStr();
+  if (localStorage.getItem(KEY.dailyDate) !== today) {
+    localStorage.setItem(KEY.dailyDate, today);
+    localStorage.setItem(KEY.dailyCount, '1');
+  } else {
+    const n = parseInt(localStorage.getItem(KEY.dailyCount) || '0') + 1;
+    localStorage.setItem(KEY.dailyCount, String(n));
+  }
+}
+
+const DEFAULT = {
+  endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+  key:      '',
+  model:    'meta-llama/llama-3.3-70b-instruct:free',
+  system:   '你是電視助理，回答請簡潔清楚，適合大螢幕閱讀。',
+};
+
+// ── State ──────────────────────────────────────────────
+let messages = [];   // {role:'user'|'assistant', content:string}
+let loading  = false;
+let freeModelCache = [];   // 從 autoSelectModel 拿到的模型清單
+
+// ── STT ────────────────────────────────────────────────
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition  = null;
+let isRecording  = false;
+
+if (SpeechRec) {
+  recognition = new SpeechRec();
+  recognition.lang = '';  // 空字串 = 使用瀏覽器預設語言（較相容）
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onresult = e => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      (e.results[i].isFinal ? (final += e.results[i][0].transcript)
+                             : (interim += e.results[i][0].transcript));
+    }
+    $('input').value = final || interim;
+    $('input').style.height = 'auto';
+    $('input').style.height = Math.min($('input').scrollHeight, 150) + 'px';
+  };
+
+  recognition.onend = () => {
+    isRecording = false;
+    updateMicBtn();
+    // 恢復 placeholder
+    const inp = $('input');
+    if (inp && inp.placeholder.startsWith('🎤')) {
+      inp.placeholder = '輸入訊息… (Enter 送出，Shift+Enter 換行)';
+    }
+    // 有文字就自動送出
+    if (inp && inp.value.trim()) sendMessage();
+  };
+
+  recognition.onaudiostart = () => {
+    // 麥克風已打開，更新 placeholder 顯示正在聆聽
+    const inp = $('input');
+    if (inp) inp.placeholder = '🎤 聆聽中…請說話';
+  };
+
+  recognition.onerror = e => {
+    isRecording = false;
+    updateMicBtn();
+    // 把錯誤訊息顯示到 input placeholder（使用者可見）
+    const errorMap = {
+      'not-allowed': '麥克風權限被拒，請在瀏覽器網址列允許麥克風',
+      'no-speech':   '沒有偵測到語音，請再試一次',
+      'audio-capture': '找不到麥克風裝置',
+      'network':     '語音辨識需要網路連線',
+      'aborted':     '語音輸入已中止',
+      'service-not-allowed': '語音服務不可用（需 HTTPS 或 localhost）',
+    };
+    const msg = errorMap[e.error] || ('語音錯誤：' + e.error);
+    const inp = $('input');
+    if (inp) inp.placeholder = '⚠ ' + msg;
+    console.warn('STT error:', e.error);
+    // 3 秒後恢復預設 placeholder
+    setTimeout(() => {
+      if (inp) inp.placeholder = '輸入訊息… (Enter 送出，Shift+Enter 換行)';
+    }, 4000);
+  };
+} else {
+  // 瀏覽器不支援，停用麥克風按鈕（DOMContentLoaded 後執行）
+  document.addEventListener('DOMContentLoaded', () => {
+    const m = $('btn-mic');
+    if (m) { m.disabled = true; m.title = '此瀏覽器不支援語音輸入'; }
+  });
+}
+
+function toggleMic() {
+  document.title = 'MIC_DEBUG|recognition=' + (recognition ? 'ok' : 'NULL') + '|isRecording=' + isRecording;
+  if (!recognition) {
+    $('input').value = '[除錯] SpeechRecognition 不可用';
+    return;
+  }
+  if (isRecording) {
+    recognition.stop();
+  } else {
+    stopSpeak();
+    $('input').value = '';
+    $('input').placeholder = '⏳ 等待麥克風…';
+    try {
+      recognition.start();
+      isRecording = true;
+      updateMicBtn();
+      document.title = 'MIC_DEBUG|start_called|isRecording=true';
+    } catch(e) {
+      document.title = 'MIC_DEBUG|start_throw|' + e.message;
+      $('input').value = '⚠ 麥克風啟動失敗：' + e.message;
+      console.warn('mic start failed:', e);
+      setTimeout(() => {
+        $('input').value = '';
+        $('input').placeholder = '輸入訊息… (Enter 送出，Shift+Enter 換行)';
+      }, 4000);
+    }
+  }
+}
+
+function updateMicBtn() {
+  const btn = $('btn-mic');
+  if (!btn) return;
+  if (isRecording) {
+    btn.classList.add('recording');
+    btn.textContent = '⏹';
+    btn.title = '點擊停止錄音';
+  } else {
+    btn.classList.remove('recording');
+    btn.textContent = '🎤';
+    btn.title = '語音輸入';
+  }
+}
+
+// ── TTS ────────────────────────────────────────────────
+let ttsEnabled = localStorage.getItem('orbit_tts') !== 'off';
+let ttsVoice   = null;
+
+// 等 voices 載入後選中文語音
+function loadVoices() {
+  const voices = window.speechSynthesis.getVoices();
+  ttsVoice = voices.find(v => v.lang === 'zh-TW')
+          || voices.find(v => v.lang === 'zh-CN')
+          || voices.find(v => v.lang.startsWith('zh'))
+          || null;
+}
+if (window.speechSynthesis) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function speak(text) {
+  if (!ttsEnabled || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang  = 'zh-TW';
+  utt.rate  = 1.05;
+  if (ttsVoice) utt.voice = ttsVoice;
+  utt.onstart = () => updateTtsBtn(true);
+  utt.onend   = () => updateTtsBtn(false);
+  utt.onerror = () => updateTtsBtn(false);
+  window.speechSynthesis.speak(utt);
+}
+
+function stopSpeak() {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  updateTtsBtn(false);
+}
+
+function toggleTts() {
+  ttsEnabled = !ttsEnabled;
+  localStorage.setItem('orbit_tts', ttsEnabled ? 'on' : 'off');
+  if (!ttsEnabled) stopSpeak();
+  updateTtsBtn(false);
+}
+
+function updateTtsBtn(speaking) {
+  const btn  = $('btn-tts');
+  const stop = $('btn-stop-speak');
+  if (!btn) return;
+  btn.classList.remove('tts-on', 'tts-speaking');
+  if (ttsEnabled && speaking) {
+    btn.classList.add('tts-speaking');
+    btn.textContent = '🔊 朗讀中…';
+    if (stop) stop.style.display = '';
+  } else if (ttsEnabled) {
+    btn.classList.add('tts-on');
+    btn.textContent = '🔊 朗讀';
+    if (stop) stop.style.display = 'none';
+  } else {
+    btn.textContent = '🔇 朗讀';
+    if (stop) stop.style.display = 'none';
+  }
+}
+
+// ── Settings helpers ───────────────────────────────────
+// 讀畫面輸入欄（測試連線/列出模型/查餘額用，不需先儲存）
+function getLiveCfg() {
+  const epInput = $('cfg-endpoint');
+  const keyInput = $('cfg-key');
+  const modelInput = $('cfg-model');
+  let ep    = (epInput    && epInput.value.trim())    || localStorage.getItem(KEY.endpoint) || DEFAULT.endpoint;
+  const key   = (keyInput   && keyInput.value.trim())   || localStorage.getItem(KEY.key)      || '';
+  const model = (modelInput && modelInput.value.trim()) || localStorage.getItem(KEY.model)    || DEFAULT.model;
+  // 自動補全：只填 domain 或 domain/v1 的情況
+  if (ep && !ep.includes('/chat/completions')) {
+    if (/\/v\d+\/?$/.test(ep)) {
+      // e.g. https://172.16.15.51/v1 → .../v1/chat/completions
+      ep = ep.replace(/\/+$/, '') + '/chat/completions';
+    } else if (/^https?:\/\/[^/]+\/?$/.test(ep)) {
+      // e.g. https://172.16.15.51 → .../v1/chat/completions
+      ep = ep.replace(/\/+$/, '') + '/v1/chat/completions';
+    }
+  }
+  return { endpoint: ep, key, model };
+}
+
+function getCfg() {
+  let ep = localStorage.getItem(KEY.endpoint) || DEFAULT.endpoint;
+  // 防呆：如果 endpoint 不含 /chat/completions 且不是本地，強制修正
+  if (ep && !ep.includes('/chat/completions') &&
+      !ep.includes('localhost') && !ep.includes('127.0.0.1')) {
+    if (/\/v\d+\/?$/.test(ep)) {
+      ep = ep.replace(/\/+$/, '') + '/chat/completions';
+    } else if (/^https?:\/\/[^/]+\/?$/.test(ep)) {
+      // 只有網域，補上通用路徑
+      ep = ep.replace(/\/+$/, '') + '/v1/chat/completions';
+    } else {
+      ep = DEFAULT.endpoint;
+    }
+    localStorage.setItem(KEY.endpoint, ep);
+  }
+  return {
+    endpoint: ep,
+    key:      localStorage.getItem(KEY.key)      || DEFAULT.key,
+    model:    localStorage.getItem(KEY.model)    || DEFAULT.model,
+    system:   localStorage.getItem(KEY.system)   || DEFAULT.system,
+  };
+}
+
+async function autoSelectModel() {
+  const out = $('test-out');
+  out.style.display = 'block';
+  out.textContent = '查詢 OpenRouter 可用免費模型中…';
+  document.title = 'Orbit TV';
+  const cfg = getCfg();
+  if (!cfg.key) { out.textContent = '請先填入 API Key'; return; }
+
+  // 1. 取得模型清單
+  let freeModels = [];
+  try {
+    const r = await fetch('https://openrouter.ai/api/v1/models', {
+      headers: { 'Authorization': 'Bearer ' + cfg.key }
+    });
+    const d = await r.json();
+    freeModels = (d.data || [])
+      .filter(m => (m.id||'').endsWith(':free'))
+      .map(m => m.id);
+  } catch(e) {
+    out.textContent = '取得模型列表失敗：' + e.message;
+    return;
+  }
+  if (!freeModels.length) {
+    out.textContent = '找不到任何 :free 模型';
+    document.title = 'NO_FREE_MODELS';
+    return;
+  }
+  out.textContent = '找到 ' + freeModels.length + ' 個免費模型，逐一測試中…\n' + freeModels.slice(0,8).join('\n') + '\n\n';
+
+  // 儲存清單供聊天自動切換用
+  freeModelCache = freeModels;
+
+  // 取得已知失敗的模型
+  let blacklist = [];
+  try { blacklist = JSON.parse(localStorage.getItem('orbit_bad_models') || '[]'); } catch(e) {}
+
+  // 2. 逐一測試（跳過黑名單），找第一個真正可用的
+  for (const modelId of freeModels) {
+    if (blacklist.includes(modelId)) {
+      out.textContent += '跳過（已知失敗）' + modelId + '\n';
+      continue;
+    }
+    out.textContent += '測試 ' + modelId + ' … ';
+    try {
+      const r1 = await fetch(cfg.endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + cfg.key,
+          'HTTP-Referer': 'https://orbit-tv.local',
+          'X-Title': 'Orbit TV',
+        },
+        body: JSON.stringify({
+          model: modelId,
+          messages: [{ role: 'user', content: 'hi' }],
+          max_tokens: 5,
+        }),
+      });
+      if (r1.status === 200) {
+        // 再測一次確認不會立即 rate limit
+        await new Promise(r => setTimeout(r, 2000));
+        const r2 = await fetch(cfg.endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + cfg.key,
+            'HTTP-Referer': 'https://orbit-tv.local',
+            'X-Title': 'Orbit TV',
+          },
+          body: JSON.stringify({
+            model: modelId,
+            messages: [{ role: 'user', content: '你好' }],
+            max_tokens: 10,
+          }),
+        });
+        if (r2.status === 200) {
+          $('cfg-model').value = modelId;
+          // 自動儲存
+          localStorage.setItem(KEY.model, modelId);
+          refreshBadge();
+          out.textContent += '✓ 穩定可用！\n\n✅ 已自動儲存免費模型：\n' + modelId;
+          document.title = 'WORKING_MODEL|' + modelId;
+          // 顯示儲存提示
+          const el = $('saved-msg');
+          el.textContent = '✓ 免費模型已儲存';
+          el.classList.add('show');
+          setTimeout(() => { el.textContent = '✓ 已儲存'; el.classList.remove('show'); }, 3000);
+          return;
+        } else {
+          out.textContent += '✗ 第二次測試失敗 (' + r2.status + ')\n';
+          addBadModel(modelId);
+        }
+      } else {
+        out.textContent += '✗ ' + r1.status + '\n';
+        document.title = 'TESTING|' + modelId + '|' + r1.status;
+        addBadModel(modelId);
+      }
+    } catch(e) {
+      out.textContent += '✗ 錯誤\n';
+    }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  out.textContent += '\n所有免費模型都無法使用，請考慮使用付費模型。';
+  document.title = 'ALL_MODELS_FAILED';
+}
+
+function addBadModel(id) {
+  try {
+    let list = JSON.parse(localStorage.getItem('orbit_bad_models') || '[]');
+    if (!list.includes(id)) { list.push(id); localStorage.setItem('orbit_bad_models', JSON.stringify(list)); }
+  } catch(e) {}
+}
+
+async function testApi() {
+  const out = $('test-out');
+  out.style.display = 'block';
+  out.textContent = '測試中…';
+  const cfg = getLiveCfg();
+  const info = [
+    'endpoint : ' + cfg.endpoint,
+    'model    : ' + cfg.model,
+    'key      : ' + (cfg.key ? cfg.key.slice(0,8) + '…' : '(空白)'),
+    '',
+  ].join('\n');
+  try {
+    const res = await fetch(cfg.endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + cfg.key,
+        'HTTP-Referer': 'https://orbit-tv.local',
+        'X-Title': 'Orbit TV',
+      },
+      body: JSON.stringify({
+        model: cfg.model,
+        messages: [{ role: 'user', content: 'hi' }],
+        max_tokens: 5,
+      }),
+    });
+    const body = await res.text();
+    // 讀速率限制 headers（OpenRouter 有提供）
+    const rl = {
+      limitReq  : res.headers.get('x-ratelimit-limit-requests'),
+      remainReq : res.headers.get('x-ratelimit-remaining-requests'),
+      resetReq  : res.headers.get('x-ratelimit-reset-requests'),
+      limitTok  : res.headers.get('x-ratelimit-limit-tokens'),
+      remainTok : res.headers.get('x-ratelimit-remaining-tokens'),
+    };
+    let rlText = '';
+    if (rl.limitReq || rl.remainReq) {
+      rlText = '\n── 速率限制（本次回應 header）──\n';
+      if (rl.limitReq)   rlText += '請求上限：' + rl.limitReq + '\n';
+      if (rl.remainReq)  rlText += '剩餘請求：' + rl.remainReq + '\n';
+      if (rl.resetReq)   rlText += '重置時間：' + rl.resetReq + '\n';
+      if (rl.limitTok)   rlText += 'Token 上限：' + rl.limitTok + '\n';
+      if (rl.remainTok)  rlText += '剩餘 Token：' + rl.remainTok + '\n';
+    }
+    const result = info + 'HTTP status: ' + res.status + rlText + '\n── 回應內容 ──\n' + body.slice(0, 500);
+    out.textContent = result;
+    out.style.display = 'block';
+    // 寫到 title 讓 CDP 可以讀取
+    document.title = 'TEST|' + res.status + '|' + cfg.endpoint + '|' + body.slice(0,200);
+  } catch(e) {
+    const result = info + '錯誤: ' + e.message;
+    out.textContent = result;
+    out.style.display = 'block';
+    document.title = 'TEST|ERR|' + e.message;
+  }
+}
+
+async function checkQuota() {
+  const out = $('test-out');
+  out.style.display = 'block';
+  out.textContent = '查詢帳戶額度中…';
+
+  const cfg = getLiveCfg();
+  if (!cfg.key) {
+    out.textContent = '⚠ 請先填入 API Key';
+    return;
+  }
+
+  // 從 endpoint 推算 auth/key URL
+  // e.g. https://openrouter.ai/api/v1/chat/completions → https://openrouter.ai/api/v1/auth/key
+  let authKeyUrl;
+  try {
+    const u = new URL(cfg.endpoint);
+    const m = u.pathname.match(/^(\/api\/v\d+)\//);
+    authKeyUrl = u.origin + (m ? m[1] : '/api/v1') + '/auth/key';
+  } catch(e) {
+    out.textContent = '⚠ 無法解析 Endpoint URL：' + e.message;
+    return;
+  }
+
+  try {
+    const r = await fetch(authKeyUrl, {
+      headers: {
+        'Authorization': 'Bearer ' + cfg.key,
+        'HTTP-Referer': 'http://localhost:3000',
+        'X-Title': 'Orbit TV',
+      },
+    });
+
+    if (!r.ok) {
+      out.textContent = '⚠ 查詢失敗：HTTP ' + r.status + '\n（此服務可能不支援 /auth/key）';
+      return;
+    }
+
+    const json = await r.json();
+    const d = json.data || json;
+
+    const lines = ['═══ OpenRouter 帳戶額度 ═══', ''];
+    if (d.label) lines.push('Key 標籤   ：' + d.label);
+
+    const usage = typeof d.usage === 'number' ? d.usage : null;
+    const limit = typeof d.limit === 'number' ? d.limit : null;
+    if (usage !== null) lines.push('已用額度   ：$' + usage.toFixed(6) + ' USD');
+    if (limit !== null) {
+      lines.push('額度上限   ：$' + limit.toFixed(2) + ' USD');
+      lines.push('剩餘額度   ：$' + (limit - usage).toFixed(6) + ' USD');
+    } else {
+      lines.push('額度上限   ：無（免費方案 / 按量計費）');
+    }
+
+    if (d.is_free_tier !== undefined) {
+      if (d.is_free_tier) {
+        lines.push('方案類型   ：未儲值帳戶');
+        lines.push('  ⚠ 免費模型每天僅約 20 次呼叫');
+        lines.push('  💡 儲值任意金額（如 $5）後可提升至 1000 次/天');
+      } else {
+        lines.push('方案類型   ：已儲值帳戶 ✅');
+        lines.push('  🎉 免費模型每天可呼叫 1000 次');
+      }
+    }
+
+    if (d.rate_limit && d.rate_limit.requests > 0) {
+      lines.push('速率限制   ：每 ' + d.rate_limit.interval +
+                 ' 最多 ' + d.rate_limit.requests + ' 次請求');
+    }
+
+    lines.push('');
+    lines.push('─── 目前使用的模型 ───');
+    lines.push(cfg.model);
+    if (cfg.model.endsWith(':free')) {
+      lines.push('✓ 此為免費模型（:free 後綴）');
+      lines.push('  不消耗 USD 額度，只受每日次數限制');
+    } else {
+      lines.push('⚠ 此模型會消耗 USD 額度');
+    }
+
+    // 本機計數顯示（OpenRouter 不提供每日剩餘 header）
+    const dailyUsed = getDailyCount();
+    const dailyLimit = (d.is_free_tier === false) ? 1000 : 20;
+    const dailyRemain = Math.max(0, dailyLimit - dailyUsed);
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    const resetStr = midnight.toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'});
+    lines.push('');
+    lines.push('── 今日使用狀況（本機統計）──');
+    lines.push('今日上限   ：' + dailyLimit + ' 次');
+    lines.push('今日已用   ：' + dailyUsed + ' 次');
+    lines.push('今日剩餘   ：' + dailyRemain + ' 次');
+    lines.push('重置時間   ：' + resetStr + '（本機午夜）');
+    out.textContent = lines.join('\n');
+  } catch(e) {
+    out.textContent = '⚠ 查詢失敗：' + e.message;
+  }
+}
+
+async function listModels() {
+  const out = $('test-out');
+  out.style.display = 'block';
+  out.textContent = '取得模型清單中…';
+
+  const cfg = getLiveCfg();
+  let baseUrl;
+  try {
+    const u = new URL(cfg.endpoint);
+    const m = u.pathname.match(/^(\/[^\/]+\/v\d+)\//);
+    baseUrl = u.origin + (m ? m[1] : '/v1');
+  } catch(e) {
+    out.textContent = '⚠ 無法解析 Endpoint URL';
+    return;
+  }
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (cfg.key) headers['Authorization'] = 'Bearer ' + cfg.key;
+
+  let models = [];
+  let source = '';
+  const TOO_MANY = 50; // 超過此數量才視為「全部模型」，改用 /model/info 過濾
+
+  // 1. 先試 /v1/models（標準端點，數量合理就直接用）
+  try {
+    const r = await fetch(baseUrl + '/models', { headers });
+    if (r.ok) {
+      const json = await r.json();
+      const list = (json.data || json.models || [])
+        .map(m => typeof m === 'string' ? m : (m.id || m.name))
+        .filter(Boolean).sort();
+      if (list.length > 0 && list.length <= TOO_MANY) {
+        models = list;
+        source = '已部署模型（/v1/models，共 ' + list.length + ' 個）';
+      } else if (list.length > TOO_MANY) {
+        // 太多，試 /model/info 拿已設定的子集
+        try {
+          const r2 = await fetch(baseUrl.replace(/\/v\d+$/, '') + '/model/info', { headers });
+          if (r2.ok) {
+            const j2 = await r2.json();
+            const list2 = (j2.data || []).map(m => m.model_name || m.id).filter(Boolean).sort();
+            if (list2.length > 0 && list2.length <= TOO_MANY) {
+              models = list2;
+              source = '已部署模型（/model/info，共 ' + list2.length + ' 個）';
+            }
+          }
+        } catch(e) {}
+        // 若 /model/info 也沒拿到合理數量，仍顯示全部並加搜尋框
+        if (!models.length) {
+          models = list;
+          source = '全部模型（/v1/models，共 ' + list.length + ' 個，請用搜尋過濾）';
+        }
+      }
+    }
+  } catch(e) {}
+
+  if (!models.length) {
+    out.textContent = '⚠ 無法取得模型清單，請確認 Endpoint 與 API Key';
+    return;
+  }
+
+  // 建立可點選清單（含搜尋框）
+  out.innerHTML = '';
+
+  const title = document.createElement('div');
+  title.textContent = '找到 ' + models.length + ' 個模型（' + source + '）';
+  title.style.cssText = 'color:#8080A0;margin-bottom:12px;font-size:24px';
+  out.appendChild(title);
+
+  const searchBox = document.createElement('input');
+  searchBox.type = 'text';
+  searchBox.placeholder = '🔍 輸入關鍵字過濾…';
+  searchBox.style.cssText = 'width:100%;box-sizing:border-box;background:#0A0A1A;border:1px solid #303060;color:#E0E0FF;padding:12px 16px;border-radius:8px;font-size:28px;margin-bottom:12px;outline:none;font-family:inherit';
+  out.appendChild(searchBox);
+
+  const listDiv = document.createElement('div');
+  out.appendChild(listDiv);
+
+  function renderList(filter) {
+    listDiv.innerHTML = '';
+    const filtered = filter ? models.filter(id => id.toLowerCase().includes(filter.toLowerCase())) : models;
+    if (!filtered.length) {
+      listDiv.textContent = '（無符合結果）';
+      return;
+    }
+    filtered.forEach(id => {
+      const btn = document.createElement('button');
+      btn.textContent = id;
+      btn.style.cssText = 'display:block;width:100%;text-align:left;background:transparent;border:1px solid #303060;color:#C0C8FF;padding:10px 16px;margin:4px 0;border-radius:8px;cursor:pointer;font-size:26px;font-family:monospace';
+      btn.onmouseover = () => btn.style.background = '#1A1A3A';
+      btn.onmouseout  = () => btn.style.background = 'transparent';
+      btn.onclick = () => {
+        $('cfg-model').value = id;
+        out.innerHTML = '<div style="color:#80FFA0">✅ 已填入模型：' + id + '\n記得按「儲存設定」</div>';
+      };
+      listDiv.appendChild(btn);
+    });
+  }
+
+  searchBox.oninput = () => renderList(searchBox.value);
+  searchBox.focus();
+  renderList('');
+}
+
+function resetSettings() {
+  Object.values(KEY).forEach(k => localStorage.removeItem(k));
+  // 直接清空輸入欄
+  document.getElementById('cfg-endpoint').value = '';
+  document.getElementById('cfg-key').value      = '';
+  document.getElementById('cfg-model').value    = '';
+  document.getElementById('cfg-system').value   = '';
+  document.getElementById('ep-stored').textContent = '（使用預設值）';
+  document.getElementById('test-out').style.display = 'none';
+  updateOpenRouterButtons();
+  refreshBadge();
+  const el = $('saved-msg');
+  el.textContent = '✓ 已重置';
+  el.classList.add('show');
+  setTimeout(() => { el.textContent = '✓ 已儲存'; el.classList.remove('show'); }, 2200);
+}
+
+function saveSettings() {
+  localStorage.setItem(KEY.endpoint, $('cfg-endpoint').value.trim() || DEFAULT.endpoint);
+  localStorage.setItem(KEY.key,      $('cfg-key').value.trim());
+  localStorage.setItem(KEY.model,    $('cfg-model').value.trim()    || DEFAULT.model);
+  localStorage.setItem(KEY.system,   $('cfg-system').value.trim());
+  refreshBadge();
+  const el = $('saved-msg');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function refreshBadge() {
+  const cfg = getCfg();
+  const badge = $('status-badge');
+  if (cfg.key) {
+    badge.textContent = cfg.model;
+    badge.classList.add('ok');
+  } else {
+    badge.textContent = '未設定 — 請先開啟設定';
+    badge.classList.remove('ok');
+  }
+}
+
+// ── Screen navigation ──────────────────────────────────
+function isOpenRouter(ep) {
+  try { return new URL(ep).hostname.includes('openrouter.ai'); }
+  catch(e) { return false; }
+}
+function updateOpenRouterButtons() {
+  const ep = $('cfg-endpoint').value.trim();
+  const isOR = isOpenRouter(ep || getCfg().endpoint);
+  document.getElementById('btn-automodel').style.display  = isOR ? '' : 'none';
+  document.getElementById('btn-quota').style.display      = isOR ? '' : 'none';
+  document.getElementById('btn-listmodels').style.display = isOR ? 'none' : '';
+
+  // 切換 provider 時，若模型名稱帶有 :free 後綴（OpenRouter 專用）就清空並提示
+  const modelEl = $('cfg-model');
+  if (!isOR && modelEl && modelEl.value.endsWith(':free')) {
+    modelEl.value = '';
+    modelEl.placeholder = '請點「列出模型」選擇此服務的模型';
+  }
+  if (isOR && modelEl && modelEl.placeholder.startsWith('請點')) {
+    modelEl.placeholder = 'meta-llama/llama-3.3-70b-instruct:free';
+  }
+}
+
+function showSettings() {
+  const cfg = getCfg();
+  $('cfg-endpoint').value = cfg.endpoint;
+  $('cfg-key').value      = cfg.key;
+  $('cfg-model').value    = cfg.model;
+  $('cfg-system').value   = cfg.system;
+  // 顯示 localStorage 原始儲存值（除了 key）
+  const rawEp = localStorage.getItem(KEY.endpoint);
+  $('ep-stored').textContent = rawEp
+    ? '目前儲存值：' + rawEp
+    : '（使用預設值）';
+  updateOpenRouterButtons();
+  $('chat-screen').classList.remove('active');
+  $('settings-screen').classList.add('active');
+  $('btn-back').focus();
+}
+
+function showChat() {
+  $('settings-screen').classList.remove('active');
+  $('chat-screen').classList.add('active');
+  $('input').focus();
+}
+
+// ── Render ─────────────────────────────────────────────
+function render() {
+  const wrap = $('msg-wrap');
+
+  if (messages.length === 0) {
+    wrap.innerHTML = '';
+    return;
+  }
+
+  let html = messages.map(m => {
+    const cls   = m.role === 'user' ? 'user' : (m.error ? 'err' : 'ai');
+    const label = m.role === 'user' ? '你'  : 'Orbit';
+    return `
+      <div class="msg ${cls}">
+        <div class="msg-label">${label}</div>
+        ${safe(m.content).replace(/\n/g, '<br>')}
+      </div>`;
+  }).join('');
+
+  if (loading) {
+    html += `
+      <div class="thinking">
+        <span></span><span></span><span></span>
+      </div>`;
+  }
+
+  wrap.innerHTML = html;
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+// ── Send ───────────────────────────────────────────────
+async function sendMessage() {
+  const textarea = $('input');
+  const text = textarea.value.trim();
+  if (!text || loading) return;
+
+  const cfg = getCfg();
+  if (!cfg.key) {
+    showSettings();
+    $('cfg-key').focus();
+    return;
+  }
+
+  stopSpeak();
+  if (isRecording && recognition) recognition.stop();
+  messages.push({ role: 'user', content: text });
+  textarea.value = '';
+  textarea.style.height = 'auto';
+  loading = true;
+  $('btn-send').disabled = true;
+  incDailyCount(); // 本機計數 +1
+  render();
+
+  try {
+    const payload = {
+      model: cfg.model,
+      messages: [
+        ...(cfg.system ? [{ role: 'system', content: cfg.system }] : []),
+        ...messages.map(m => ({ role: m.role, content: m.content })),
+      ],
+    };
+
+    const res = await fetch(cfg.endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type':  'application/json',
+        'Authorization': `Bearer ${cfg.key}`,
+        'HTTP-Referer':  'https://orbit-tv.local',
+        'X-Title':       'Orbit TV',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const body = await res.text();
+      // 429：模型 rate limit，加入黑名單並自動切換
+      if (res.status === 429) {
+        addBadModel(cfg.model);
+        const nextModel = freeModelCache.find(m => {
+          let bl = [];
+          try { bl = JSON.parse(localStorage.getItem('orbit_bad_models') || '[]'); } catch(e) {}
+          return !bl.includes(m) && m !== cfg.model;
+        });
+        if (nextModel) {
+          localStorage.setItem(KEY.model, nextModel);
+          refreshBadge();
+          throw new Error(`模型 ${cfg.model} 已達速率限制，已自動切換至 ${nextModel}，請再試一次`);
+        }
+      }
+      throw new Error(`HTTP ${res.status} [${cfg.endpoint}]\n${body.slice(0, 300)}`);
+    }
+
+    const data  = await res.json();
+    const reply = data?.choices?.[0]?.message?.content;
+    if (!reply) throw new Error('API 沒有回傳內容');
+
+    messages.push({ role: 'assistant', content: reply });
+    speak(reply);   // TTS 朗讀回應
+
+  } catch (err) {
+    messages.push({ role: 'assistant', content: `⚠ ${err.message}`, error: true });
+    document.title = 'CHAT_ERR|' + err.message.slice(0, 200);
+  }
+
+  loading = false;
+  $('btn-send').disabled = false;
+  render();
+  textarea.focus();
+}
+
+// ── Clear ──────────────────────────────────────────────
+function clearChat() {
+  if (messages.length === 0) return;
+  stopSpeak();
+  messages = [];
+  render();
+  $('input').focus();
+}
+
+// ── Keyboard shortcuts ─────────────────────────────────
+$('input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+$('input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+});
+
+// D-pad: left arrow on send button focuses textarea
+$('btn-send').addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') { e.preventDefault(); $('input').focus(); }
+});
+
+// ── Util ───────────────────────────────────────────────
+function $(id) { return document.getElementById(id); }
+
+function safe(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ── Init ───────────────────────────────────────────────
+// Auto-fix: 如果儲存的 model 已下架，重設為新的預設
+(function migrateModel() {
+  const dead = ['deepseek/deepseek-r1:free', 'openai/gpt-4o'];
+  const stored = localStorage.getItem(KEY.model);
+  if (stored && dead.includes(stored)) {
+    localStorage.removeItem(KEY.model);
+    console.log('[Orbit] 已下架的模型已清除，改用預設：' + DEFAULT.model);
+  }
+})();
+
+// Auto-fix: 如果儲存的 endpoint 是 OpenRouter 的根路徑，補上 /chat/completions
+(function migrateEndpoint() {
+  const stored = localStorage.getItem(KEY.endpoint);
+  if (!stored) return;
+  // 如果 URL 結尾是 /v1 或 /v1/ 就自動補完
+  if (/\/api\/v\d+\/?$/.test(stored)) {
+    const fixed = stored.replace(/\/+$/, '') + '/chat/completions';
+    localStorage.setItem(KEY.endpoint, fixed);
+    console.log('[Orbit] endpoint 已自動修正為:', fixed);
+  }
+})();
+
+refreshBadge();
+updateTtsBtn(false);
+$('input').focus();
+</script>
+</body>
+</html>
